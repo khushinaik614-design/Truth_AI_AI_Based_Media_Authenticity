@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TruthLens AI — AI Image &amp; Video Detection System</title>
+  <link rel="icon" type="image/svg+xml" href="assets/logo.svg" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <header class="top-nav">
+    <div class="container top-nav-inner">
+      <a href="index.html" class="brand">
+        <img src="assets/logo.svg" alt="TruthLens AI" />
+        <span>TruthLens <span class="brand-accent">AI</span></span>
+      </a>
+      <nav class="nav-links" id="landingNavLinks">
+        <a href="#capabilities" class="nav-item-link">Capabilities</a>
+        <a href="#workflow" class="nav-item-link">How It Works</a>
+        <a href="login.html" class="btn btn-secondary btn-sm" id="navLoginBtn">Log In</a>
+        <a href="signup.html" class="btn btn-primary btn-sm" id="navSignupBtn">Get Started</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero-section">
+      <div class="container hero-grid">
+        <div>
+          <div class="hero-pill">
+            <span id="landingModelDot" class="status-dot"></span>
+            <span id="landingModelStatus">Connecting to AI Forensics Engine...</span>
+          </div>
+          <h1 class="hero-title">
+            Detect Synthetic Media With <span class="brand-accent">Neural Precision</span>
+          </h1>
+          <p class="hero-subtitle">
+            TruthLens AI evaluates uploaded images and videos using a pretrained Vision Transformer
+            detection model and frame-by-frame forensic extraction to identify AI-generated,
+            real, possibly manipulated, or uncertain media.
+          </p>
+          <div class="hero-actions">
+            <a href="signup.html" class="btn btn-primary btn-lg" id="heroPrimaryBtn">Create Analyst Account</a>
+            <a href="login.html" class="btn btn-secondary btn-lg" id="heroSecondaryBtn">Sign In to Console</a>
+          </div>
+          <div class="disclaimer-box" style="margin-top: 12px;">
+            <strong>Probabilistic Notice:</strong> AI media detection evaluates statistical neural patterns
+            and cannot guarantee 100% authenticity. When model confidence is inconclusive, TruthLens AI
+            explicitly reports <em>Uncertain</em> rather than guessing.
+          </div>
+        </div>
+
+        <div class="glass-card hero-visual">
+          <div class="scan-preview-box">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+              <span class="mono" style="font-size:0.8rem;color:#93c5fd;">NEURAL ENGINE // SMOGY-VIT</span>
+              <span class="badge badge-real">Real-Time Inference</span>
+            </div>
+            <div class="detail-kv-grid" style="margin-top:0;">
+              <div class="kv-item">
+                <div class="kv-label">Image Formats</div>
+                <div class="kv-val">JPG, JPEG, PNG, WEBP</div>
+              </div>
+              <div class="kv-item">
+                <div class="kv-label">Video Formats</div>
+                <div class="kv-val">MP4, MOV, WEBM</div>
+              </div>
+              <div class="kv-item">
+                <div class="kv-label">Classification</div>
+                <div class="kv-val">AI / Real / Manipulated / Uncertain</div>
+              </div>
+              <div class="kv-item">
+                <div class="kv-label">Video Pipeline</div>
+                <div class="kv-val">OpenCV Frame Sampling</div>
+              </div>
+            </div>
+            <div class="prob-bar-group" style="margin-top:18px;margin-bottom:0;">
+              <div class="prob-row">
+                <div class="prob-header">
+                  <span>Pretrained Model Output</span>
+                  <span class="mono" style="color:#c4b5fd;">Softmax Probabilities</span>
+                </div>
+                <div class="progress-track">
+                  <div class="progress-fill fill-blue" style="width:88%;"></div>
+                </div>
+              </div>
+              <div class="prob-row" style="margin-bottom:0;">
+                <div class="prob-header">
+                  <span>Regional &amp; Frame Consistency</span>
+                  <span class="mono" style="color:#6ee7b7;">Multi-Crop + Temporal</span>
+                </div>
+                <div class="progress-track">
+                  <div class="progress-fill fill-real" style="width:92%;"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="capabilities" style="padding: 28px 0 56px;">
+      <div class="container">
+        <h2 style="font-size:1.75rem;font-weight:800;margin-bottom:8px;">Core Forensic Capabilities</h2>
+        <p style="color:var(--text-secondary);margin-bottom:20px;">
+          Built on Flask, PyTorch, Hugging Face Transformers, OpenCV, and SQLite.
+        </p>
+        <div class="feature-grid">
+          <div class="glass-card interactive feature-card">
+            <div class="feature-icon">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+            </div>
+            <h3 style="margin-bottom:8px;">Image Forensics</h3>
+            <p style="color:var(--text-secondary);font-size:0.92rem;">
+              Runs full-image and regional quadrant inference alongside Error Level Analysis (ELA)
+              and EXIF inspection to detect synthetic generation or localized tampering.
+            </p>
+          </div>
+          <div class="glass-card interactive feature-card">
+            <div class="feature-icon">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
+            </div>
+            <h3 style="margin-bottom:8px;">Frame-by-Frame Video Scan</h3>
+            <p style="color:var(--text-secondary);font-size:0.92rem;">
+              Extracts evenly spaced frames across MP4, MOV, and WEBM clips via OpenCV and scores
+              each frame individually to flag AI clips or spliced segments.
+            </p>
+          </div>
+          <div class="glass-card interactive feature-card">
+            <div class="feature-icon">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+            </div>
+            <h3 style="margin-bottom:8px;">Audit History &amp; Reports</h3>
+            <p style="color:var(--text-secondary);font-size:0.92rem;">
+              Every analysis is persisted in SQLite per user account with searchable history,
+              dashboard statistics, and downloadable TXT and JSON forensic reports.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="workflow" style="padding: 16px 0 72px;">
+      <div class="container">
+        <div class="glass-card" style="padding: 32px;">
+          <h2 style="font-size:1.45rem;font-weight:800;margin-bottom:14px;">Honest, Model-Backed Detection Workflow</h2>
+          <div class="feature-grid" style="margin-top:12px;">
+            <div>
+              <div class="mono" style="color:var(--accent-cyan);font-size:0.85rem;margin-bottom:6px;">01 / SECURE UPLOAD</div>
+              <p style="color:var(--text-secondary);font-size:0.9rem;">
+                Files are validated by extension, byte size, and Pillow/OpenCV readability before entering the pipeline.
+              </p>
+            </div>
+            <div>
+              <div class="mono" style="color:var(--accent-violet);font-size:0.85rem;margin-bottom:6px;">02 / NEURAL EVALUATION</div>
+              <p style="color:var(--text-secondary);font-size:0.9rem;">
+                PyTorch runs batched inference on the image or extracted video frames using a real pretrained detector.
+              </p>
+            </div>
+            <div>
+              <div class="mono" style="color:#6ee7b7;font-size:0.85rem;margin-bottom:6px;">03 / TRANSPARENT VERDICT</div>
+              <p style="color:var(--text-secondary);font-size:0.9rem;">
+                Outputs confidence percentages, frame-level breakdown, and marks ambiguous cases as Uncertain.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="js/api.js"></script>
+  <script>
+    (async function initLanding() {
+      const user = TruthLens.getUser();
+      const token = TruthLens.getToken();
+      if (token && user) {
+        document.getElementById("navLoginBtn").textContent = "Dashboard";
+        document.getElementById("navLoginBtn").href = "dashboard.html";
+        document.getElementById("navSignupBtn").textContent = "Analyze Image";
+        document.getElementById("navSignupBtn").href = "image-detection.html";
+        document.getElementById("heroPrimaryBtn").textContent = "Open Dashboard";
+        document.getElementById("heroPrimaryBtn").href = "dashboard.html";
+        document.getElementById("heroSecondaryBtn").textContent = "Detect Video";
+        document.getElementById("heroSecondaryBtn").href = "video-detection.html";
+      }
+
+      const dot = document.getElementById("landingModelDot");
+      const label = document.getElementById("landingModelStatus");
+      try {
+        const health = await TruthLens.apiFetch("/api/health", { skipAuthRedirect: true });
+        if (health.model && health.model.ready) {
+          dot.className = "status-dot online";
+          label.textContent = `AI Engine Online (${health.model.model_name})`;
+        } else {
+          dot.className = "status-dot offline";
+          label.textContent = "AI Model Unavailable — Check Backend Setup";
+        }
+      } catch {
+        dot.className = "status-dot offline";
+        label.textContent = "Backend Server Offline";
+      }
+    })();
+  </script>
+</body>
+</html>

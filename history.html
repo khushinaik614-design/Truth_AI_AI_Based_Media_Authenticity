@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Detection History — TruthLens AI</title>
+  <link rel="icon" type="image/svg+xml" href="assets/logo.svg" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div class="app-layout">
+    <aside id="appSidebar" class="sidebar"></aside>
+
+    <main class="main-content">
+      <div class="mobile-topbar">
+        <a href="index.html" class="brand" style="font-size:1rem;">
+          <img src="assets/logo.svg" alt="TruthLens AI" style="width:28px;height:28px;" />
+          <span>TruthLens <span class="brand-accent">AI</span></span>
+        </a>
+        <button id="mobileMenuToggle" type="button" class="btn btn-secondary btn-sm">Menu</button>
+      </div>
+
+      <header class="page-header">
+        <div>
+          <h1 class="page-title">Detection History</h1>
+          <p class="page-subtitle">Search, filter, inspect, download, or delete past image and video analyses</p>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <a href="image-detection.html" class="btn btn-primary btn-sm">New Image Scan</a>
+          <a href="video-detection.html" class="btn btn-secondary btn-sm">New Video Scan</a>
+        </div>
+      </header>
+
+      <div id="historyErrorAlert" class="alert alert-error hidden"></div>
+
+      <!-- Search & Filter Bar -->
+      <section class="glass-card filter-bar">
+        <input
+          type="search"
+          id="historySearchInput"
+          class="form-control search-input"
+          placeholder="Search by file name..."
+        />
+        <select id="historyTypeFilter" class="form-control" style="width:auto;">
+          <option value="all">All Media Types</option>
+          <option value="image">Images Only</option>
+          <option value="video">Videos Only</option>
+        </select>
+        <select id="historyVerdictFilter" class="form-control" style="width:auto;">
+          <option value="all">All Verdicts</option>
+          <option value="AI Generated">AI Generated</option>
+          <option value="Real / Original">Real / Original</option>
+          <option value="Possibly Manipulated">Possibly Manipulated</option>
+          <option value="Uncertain">Uncertain</option>
+        </select>
+        <button id="resetFiltersBtn" type="button" class="btn btn-secondary">Reset</button>
+      </section>
+
+      <!-- History Table -->
+      <section class="glass-card table-card">
+        <div class="card-title">
+          <span>Analyzed Media Records</span>
+          <span id="historyCountBadge" class="mono" style="font-size:0.82rem;color:var(--text-secondary);">0 records</span>
+        </div>
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>File Name</th>
+                <th>Type</th>
+                <th>Verdict</th>
+                <th>Confidence</th>
+                <th>Date</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="historyTableBody">
+              <tr>
+                <td colspan="6" style="text-align:center;color:var(--text-secondary);padding:28px;">
+                  Loading detection history...
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Inspection Modal -->
+  <div id="detailModal" class="modal-backdrop hidden">
+    <div class="glass-card modal-dialog">
+      <div class="modal-header">
+        <div>
+          <h3 id="modalFileTitle" style="font-size:1.2rem;font-weight:700;">Detection Details</h3>
+          <div id="modalDateSubtitle" style="font-size:0.8rem;color:var(--text-secondary);"></div>
+        </div>
+        <button type="button" class="modal-close" id="closeModalBtn">&times;</button>
+      </div>
+      <div id="modalBodyContent"></div>
+    </div>
+  </div>
+
+  <script src="js/api.js"></script>
+  <script>
+    const searchInput = document.getElementById("historySearchInput");
+    const typeFilter = document.getElementById("historyTypeFilter");
+    const verdictFilter = document.getElementById("historyVerdictFilter");
+    const tableBody = document.getElementById("historyTableBody");
+    const countBadge = document.getElementById("historyCountBadge");
+    const errAlert = document.getElementById("historyErrorAlert");
+    const detailModal = document.getElementById("detailModal");
+
+    let searchTimer = null;
+
+    async function loadHistory() {
+      errAlert.classList.add("hidden");
+      const params = new URLSearchParams({
+        search: searchInput.value.trim(),
+        media_type: typeFilter.value,
+        verdict: verdictFilter.value,
+      });
+
+      try {
+        const data = await TruthLens.apiFetch(`/api/history?${params.toString()}`);
+        const items = data.items || [];
+        countBadge.textContent = `${items.length} record${items.length === 1 ? "" : "s"}`;
+
+        if (items.length === 0) {
+          tableBody.innerHTML = `
+            <tr>
+              <td colspan="6" style="text-align:center;color:var(--text-secondary);padding:32px;">
+                No matching detection records found.
+              </td>
+            </tr>
+          `;
+          return;
+        }
+
+        tableBody.innerHTML = items
+          .map(
+            (item) => `
+          <tr>
+            <td style="font-weight:600;max-width:240px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="${TruthLens.escapeHtml(item.file_name)}">
+              ${TruthLens.escapeHtml(item.file_name)}
+            </td>
+            <td><span class="badge badge-type">${item.media_type.toUpperCase()}</span></td>
+            <td><span class="badge ${TruthLens.verdictBadgeClass(item.verdict)}">${TruthLens.escapeHtml(item.verdict)}</span></td>
+            <td class="mono">${item.confidence}%</td>
+            <td style="color:var(--text-secondary);font-size:0.84rem;">${TruthLens.formatDate(item.created_at)}</td>
+            <td>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button type="button" class="btn btn-secondary btn-sm" onclick="openDetailModal(${item.id})">View</button>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="TruthLens.downloadReport(${item.id}, 'txt')">Report</button>
+                <button type="button" class="btn btn-danger btn-sm" onclick="deleteHistoryItem(${item.id}, '${TruthLens.escapeHtml(item.file_name)}')">Delete</button>
+              </div>
+            </td>
+          </tr>
+        `
+          )
+          .join("");
+      } catch (err) {
+        errAlert.textContent = err.message;
+        errAlert.classList.remove("hidden");
+      }
+    }
+
+    window.openDetailModal = async function (id) {
+      try {
+        const res = await TruthLens.apiFetch(`/api/history/${id}`);
+        const det = res.detection;
+        const d = det.analysis_details || {};
+
+        document.getElementById("modalFileTitle").textContent = det.file_name;
+        document.getElementById("modalDateSubtitle").textContent = `${det.media_type.toUpperCase()} • ${TruthLens.formatBytes(det.file_size)} • ${TruthLens.formatDate(det.created_at)}`;
+
+        let extraHtml = "";
+        if (det.media_type === "image" && Array.isArray(d.regional_analysis) && d.regional_analysis.length) {
+          extraHtml = `
+            <div style="margin-top:16px;">
+              <div style="font-size:0.85rem;font-weight:700;margin-bottom:8px;">Regional Crop Scores</div>
+              <div class="detail-kv-grid" style="margin-top:0;">
+                ${d.regional_analysis
+                  .map(
+                    (r) => `
+                  <div class="kv-item">
+                    <div class="kv-label">${TruthLens.escapeHtml(r.region)}</div>
+                    <div class="kv-val mono" style="font-size:0.84rem;">AI ${r.ai_probability}% | Real ${r.real_probability}%</div>
+                  </div>
+                `
+                  )
+                  .join("")}
+              </div>
+            </div>
+          `;
+        } else if (det.media_type === "video" && Array.isArray(d.frames) && d.frames.length) {
+          extraHtml = `
+            <div style="margin-top:16px;">
+              <div style="font-size:0.85rem;font-weight:700;margin-bottom:8px;">Sampled Video Frames (${d.frames.length})</div>
+              <div class="frames-grid" style="grid-template-columns:repeat(auto-fill,minmax(160px,1fr));margin-top:0;">
+                ${d.frames
+                  .map(
+                    (fr) => `
+                  <div class="frame-card">
+                    ${fr.thumbnail ? `<img src="${fr.thumbnail}" alt="Frame ${fr.frame_index}" class="frame-thumb" style="height:96px;" />` : ""}
+                    <div class="frame-body" style="padding:9px;">
+                      <div class="mono" style="font-size:0.74rem;color:var(--text-secondary);margin-bottom:4px;">#${fr.frame_index} @ ${fr.timestamp_formatted}</div>
+                      <span class="badge ${TruthLens.verdictBadgeClass(fr.verdict)}" style="font-size:0.72rem;">${TruthLens.escapeHtml(fr.verdict)}</span>
+                      <div class="mono" style="font-size:0.74rem;margin-top:6px;">AI ${fr.ai_probability}%</div>
+                    </div>
+                  </div>
+                `
+                  )
+                  .join("")}
+              </div>
+            </div>
+          `;
+        }
+
+        document.getElementById("modalBodyContent").innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+            <span class="badge ${TruthLens.verdictBadgeClass(det.verdict)}" style="font-size:0.95rem;padding:6px 14px;">${TruthLens.escapeHtml(det.verdict)}</span>
+            <span class="mono" style="font-size:1.35rem;font-weight:800;">${det.confidence}% Confidence</span>
+          </div>
+          <p style="color:var(--text-secondary);font-size:0.9rem;margin-bottom:14px;">${TruthLens.escapeHtml(d.summary || "")}</p>
+          <div class="detail-kv-grid">
+            <div class="kv-item"><div class="kv-label">AI Probability</div><div class="kv-val mono" style="color:#fda4af;">${det.ai_probability}%</div></div>
+            <div class="kv-item"><div class="kv-label">Real Probability</div><div class="kv-val mono" style="color:#6ee7b7;">${det.real_probability}%</div></div>
+            <div class="kv-item"><div class="kv-label">Model</div><div class="kv-val mono" style="font-size:0.82rem;">${TruthLens.escapeHtml(det.model_name)}</div></div>
+            <div class="kv-item"><div class="kv-label">Processing Time</div><div class="kv-val mono">${d.processing_time_ms || 0} ms</div></div>
+          </div>
+          ${extraHtml}
+          <div style="display:flex;gap:10px;margin-top:20px;">
+            <button type="button" class="btn btn-primary btn-sm" onclick="TruthLens.downloadReport(${det.id}, 'txt')">Download TXT Report</button>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="TruthLens.downloadReport(${det.id}, 'json')">Download JSON Report</button>
+          </div>
+          <div class="disclaimer-box">${TruthLens.escapeHtml(d.disclaimer || "AI detection is probabilistic and cannot guarantee authenticity.")}</div>
+        `;
+        detailModal.classList.remove("hidden");
+      } catch (err) {
+        TruthLens.showToast(err.message, "error");
+      }
+    };
+
+    window.deleteHistoryItem = async function (id, fileName) {
+      if (!confirm(`Delete detection record for "${fileName}"?`)) return;
+      try {
+        await TruthLens.apiFetch(`/api/history/${id}`, { method: "DELETE" });
+        TruthLens.showToast("Detection record deleted.", "success");
+        loadHistory();
+      } catch (err) {
+        TruthLens.showToast(err.message, "error");
+      }
+    };
+
+    document.getElementById("closeModalBtn").addEventListener("click", () => {
+      detailModal.classList.add("hidden");
+    });
+    detailModal.addEventListener("click", (e) => {
+      if (e.target === detailModal) detailModal.classList.add("hidden");
+    });
+
+    searchInput.addEventListener("input", () => {
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(loadHistory, 260);
+    });
+    typeFilter.addEventListener("change", loadHistory);
+    verdictFilter.addEventListener("change", loadHistory);
+    document.getElementById("resetFiltersBtn").addEventListener("click", () => {
+      searchInput.value = "";
+      typeFilter.value = "all";
+      verdictFilter.value = "all";
+      loadHistory();
+    });
+
+    (async function initHistory() {
+      const user = await TruthLens.requireAuth();
+      if (!user) return;
+      TruthLens.renderSidebar("history", user);
+      loadHistory();
+    })();
+  </script>
+</body>
+</html>

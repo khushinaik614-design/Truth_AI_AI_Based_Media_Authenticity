@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Log In — TruthLens AI</title>
+  <link rel="icon" type="image/svg+xml" href="assets/logo.svg" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div class="auth-shell">
+    <aside class="auth-hero">
+      <a href="index.html" class="brand">
+        <img src="assets/logo.svg" alt="TruthLens AI" />
+        <span>TruthLens <span class="brand-accent">AI</span></span>
+      </a>
+      <div>
+        <div class="hero-pill">AI Forensics Console</div>
+        <h1 style="font-size:2.35rem;font-weight:800;line-height:1.18;margin-bottom:16px;">
+          Verify Digital Media Authenticity in Seconds
+        </h1>
+        <p style="color:var(--text-secondary);max-width:440px;">
+          Sign in to analyze images and videos with our pretrained deep-learning detector,
+          inspect frame-by-frame evidence, and download forensic reports.
+        </p>
+      </div>
+      <div class="disclaimer-box" style="margin-top:0;">
+        AI detection results are probabilistic indicators based on learned model features and cannot guarantee authenticity.
+      </div>
+    </aside>
+
+    <main class="auth-panel">
+      <div class="glass-card auth-card">
+        <h2 class="auth-title">Welcome Back</h2>
+        <p class="auth-subtitle">Sign in to your TruthLens AI analyst account</p>
+
+        <div id="loginAlert" class="alert alert-error hidden"></div>
+
+        <form id="loginForm" novalidate>
+          <div class="form-group">
+            <label class="form-label" for="loginEmail">Email Address</label>
+            <input
+              type="email"
+              id="loginEmail"
+              class="form-control"
+              placeholder="analyst@example.com"
+              autocomplete="email"
+              required
+            />
+          </div>
+
+          <div class="form-group">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:7px;">
+              <label class="form-label" for="loginPassword" style="margin-bottom:0;">Password</label>
+              <button
+                type="button"
+                id="openForgotBtn"
+                style="background:none;border:none;color:#93c5fd;font-size:0.82rem;cursor:pointer;font-weight:600;"
+              >
+                Forgot password?
+              </button>
+            </div>
+            <div class="input-wrapper">
+              <input
+                type="password"
+                id="loginPassword"
+                class="form-control has-toggle"
+                placeholder="Enter your password"
+                autocomplete="current-password"
+                required
+              />
+              <button
+                type="button"
+                class="password-toggle"
+                data-toggle-password="loginPassword"
+                aria-label="Show password"
+              >
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-primary" id="loginSubmitBtn" style="width:100%;">
+            Sign In
+          </button>
+        </form>
+
+        <p style="margin-top:22px;text-align:center;font-size:0.9rem;color:var(--text-secondary);">
+          Don't have an account?
+          <a href="signup.html" style="color:#a78bfa;font-weight:600;">Create one</a>
+        </p>
+      </div>
+    </main>
+  </div>
+
+  <!-- Forgot Password Modal -->
+  <div id="forgotModal" class="modal-backdrop hidden">
+    <div class="glass-card modal-dialog" style="max-width:460px;">
+      <div class="modal-header">
+        <h3 style="font-size:1.25rem;font-weight:700;">Reset Password</h3>
+        <button type="button" class="modal-close" id="closeForgotBtn">&times;</button>
+      </div>
+
+      <div id="forgotAlert" class="alert hidden"></div>
+
+      <!-- Step 1: Request Code -->
+      <form id="forgotStep1Form">
+        <p style="color:var(--text-secondary);font-size:0.88rem;margin-bottom:14px;">
+          Enter your registered email address to generate a temporary 6-digit reset verification code.
+        </p>
+        <div class="form-group">
+          <label class="form-label" for="forgotEmail">Account Email</label>
+          <input type="email" id="forgotEmail" class="form-control" placeholder="analyst@example.com" required />
+        </div>
+        <button type="submit" class="btn btn-primary" id="requestResetBtn" style="width:100%;">
+          Generate Reset Code
+        </button>
+      </form>
+
+      <!-- Step 2: Enter Code & New Password -->
+      <form id="forgotStep2Form" class="hidden" style="margin-top:14px;">
+        <div class="form-group">
+          <label class="form-label" for="resetCode">6-Digit Verification Code</label>
+          <input type="text" id="resetCode" class="form-control mono" placeholder="123456" maxlength="6" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="resetNewPassword">New Password</label>
+          <div class="input-wrapper">
+            <input
+              type="password"
+              id="resetNewPassword"
+              class="form-control has-toggle"
+              placeholder="At least 8 characters with a number"
+              required
+            />
+            <button
+              type="button"
+              class="password-toggle"
+              data-toggle-password="resetNewPassword"
+              aria-label="Show password"
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary" id="confirmResetBtn" style="width:100%;">
+          Update Password
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <script src="js/api.js"></script>
+  <script>
+    TruthLens.setupPasswordToggles();
+
+    // Redirect if already authenticated
+    if (TruthLens.getToken()) {
+      TruthLens.apiFetch("/api/auth/me", { skipAuthRedirect: true })
+        .then(() => (window.location.href = "dashboard.html"))
+        .catch(() => TruthLens.clearSession());
+    }
+
+    const loginForm = document.getElementById("loginForm");
+    const loginAlert = document.getElementById("loginAlert");
+    const loginBtn = document.getElementById("loginSubmitBtn");
+
+    function showLoginError(msg) {
+      loginAlert.textContent = msg;
+      loginAlert.classList.remove("hidden");
+    }
+
+    loginForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      loginAlert.classList.add("hidden");
+
+      const email = document.getElementById("loginEmail").value.trim();
+      const password = document.getElementById("loginPassword").value;
+
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        return showLoginError("Please enter a valid email address.");
+      }
+      if (!password) {
+        return showLoginError("Please enter your password.");
+      }
+
+      loginBtn.disabled = true;
+      loginBtn.textContent = "Signing in...";
+
+      try {
+        const data = await TruthLens.apiFetch("/api/auth/login", {
+          method: "POST",
+          skipAuthRedirect: true,
+          body: JSON.stringify({ email, password }),
+        });
+        TruthLens.setSession(data.token, data.user);
+        window.location.href = "dashboard.html";
+      } catch (err) {
+        showLoginError(err.message);
+      } finally {
+        loginBtn.disabled = false;
+        loginBtn.textContent = "Sign In";
+      }
+    });
+
+    // Forgot Password Modal Flow
+    const forgotModal = document.getElementById("forgotModal");
+    const forgotAlert = document.getElementById("forgotAlert");
+    const step1Form = document.getElementById("forgotStep1Form");
+    const step2Form = document.getElementById("forgotStep2Form");
+    let resetTargetEmail = "";
+
+    function setForgotAlert(msg, type = "error") {
+      forgotAlert.className = `alert alert-${type}`;
+      forgotAlert.textContent = msg;
+      forgotAlert.classList.remove("hidden");
+    }
+
+    document.getElementById("openForgotBtn").addEventListener("click", () => {
+      forgotAlert.classList.add("hidden");
+      step1Form.classList.remove("hidden");
+      step2Form.classList.add("hidden");
+      forgotModal.classList.remove("hidden");
+    });
+
+    document.getElementById("closeForgotBtn").addEventListener("click", () => {
+      forgotModal.classList.add("hidden");
+    });
+
+    step1Form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      forgotAlert.classList.add("hidden");
+      const email = document.getElementById("forgotEmail").value.trim();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        return setForgotAlert("Please enter a valid email address.");
+      }
+
+      const btn = document.getElementById("requestResetBtn");
+      btn.disabled = true;
+      btn.textContent = "Generating...";
+      try {
+        const data = await TruthLens.apiFetch("/api/auth/forgot-password", {
+          method: "POST",
+          skipAuthRedirect: true,
+          body: JSON.stringify({ email }),
+        });
+        resetTargetEmail = email;
+        setForgotAlert(
+          `${data.message} Verification Code: ${data.demo_reset_code}`,
+          "info"
+        );
+        document.getElementById("resetCode").value = data.demo_reset_code || "";
+        step1Form.classList.add("hidden");
+        step2Form.classList.remove("hidden");
+      } catch (err) {
+        setForgotAlert(err.message, "error");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Generate Reset Code";
+      }
+    });
+
+    step2Form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      forgotAlert.classList.add("hidden");
+      const reset_code = document.getElementById("resetCode").value.trim();
+      const new_password = document.getElementById("resetNewPassword").value;
+
+      if (new_password.length < 8 || !/[A-Za-z]/.test(new_password) || !/\d/.test(new_password)) {
+        return setForgotAlert("New password must be at least 8 characters and include a letter and a number.");
+      }
+
+      const btn = document.getElementById("confirmResetBtn");
+      btn.disabled = true;
+      btn.textContent = "Updating...";
+      try {
+        const data = await TruthLens.apiFetch("/api/auth/reset-password", {
+          method: "POST",
+          skipAuthRedirect: true,
+          body: JSON.stringify({
+            email: resetTargetEmail,
+            reset_code,
+            new_password,
+          }),
+        });
+        setForgotAlert(data.message, "success");
+        step2Form.classList.add("hidden");
+        document.getElementById("loginEmail").value = resetTargetEmail;
+      } catch (err) {
+        setForgotAlert(err.message, "error");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Update Password";
+      }
+    });
+  </script>
+</body>
+</html>

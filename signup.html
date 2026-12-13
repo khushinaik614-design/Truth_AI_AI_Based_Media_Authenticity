@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sign Up — TruthLens AI</title>
+  <link rel="icon" type="image/svg+xml" href="assets/logo.svg" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div class="auth-shell">
+    <aside class="auth-hero">
+      <a href="index.html" class="brand">
+        <img src="assets/logo.svg" alt="TruthLens AI" />
+        <span>TruthLens <span class="brand-accent">AI</span></span>
+      </a>
+      <div>
+        <div class="hero-pill">Create Forensic Workspace</div>
+        <h1 style="font-size:2.35rem;font-weight:800;line-height:1.18;margin-bottom:16px;">
+          Start Detecting AI-Generated Images &amp; Videos
+        </h1>
+        <p style="color:var(--text-secondary);max-width:450px;">
+          Create your account to unlock image forensics, OpenCV video frame scanning,
+          personal detection history, and downloadable audit reports.
+        </p>
+      </div>
+      <div class="disclaimer-box" style="margin-top:0;">
+        Passwords are hashed securely on the Flask backend before being stored in SQLite.
+      </div>
+    </aside>
+
+    <main class="auth-panel">
+      <div class="glass-card auth-card">
+        <h2 class="auth-title">Create Account</h2>
+        <p class="auth-subtitle">Join TruthLens AI Media Forensics</p>
+
+        <div id="signupAlert" class="alert alert-error hidden"></div>
+
+        <form id="signupForm" novalidate>
+          <div class="form-group">
+            <label class="form-label" for="signupName">Full Name</label>
+            <input
+              type="text"
+              id="signupName"
+              class="form-control"
+              placeholder="Alex Mercer"
+              autocomplete="name"
+              required
+            />
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="signupEmail">Email Address</label>
+            <input
+              type="email"
+              id="signupEmail"
+              class="form-control"
+              placeholder="alex@example.com"
+              autocomplete="email"
+              required
+            />
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="signupOrg">Organization <span style="color:var(--text-muted);font-weight:400;">(Optional)</span></label>
+            <input
+              type="text"
+              id="signupOrg"
+              class="form-control"
+              placeholder="Cyber Forensics Lab"
+            />
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="signupPassword">Password</label>
+            <div class="input-wrapper">
+              <input
+                type="password"
+                id="signupPassword"
+                class="form-control has-toggle"
+                placeholder="Min 8 chars, include a number"
+                autocomplete="new-password"
+                required
+              />
+              <button
+                type="button"
+                class="password-toggle"
+                data-toggle-password="signupPassword"
+                aria-label="Show password"
+              >
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+            </div>
+            <div id="passwordStrengthHint" class="form-hint">
+              Must be at least 8 characters and include both letters and numbers.
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="signupConfirm">Confirm Password</label>
+            <div class="input-wrapper">
+              <input
+                type="password"
+                id="signupConfirm"
+                class="form-control has-toggle"
+                placeholder="Re-enter your password"
+                autocomplete="new-password"
+                required
+              />
+              <button
+                type="button"
+                class="password-toggle"
+                data-toggle-password="signupConfirm"
+                aria-label="Show password"
+              >
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-primary" id="signupSubmitBtn" style="width:100%;">
+            Create Account
+          </button>
+        </form>
+
+        <p style="margin-top:22px;text-align:center;font-size:0.9rem;color:var(--text-secondary);">
+          Already registered?
+          <a href="login.html" style="color:#a78bfa;font-weight:600;">Sign in</a>
+        </p>
+      </div>
+    </main>
+  </div>
+
+  <script src="js/api.js"></script>
+  <script>
+    TruthLens.setupPasswordToggles();
+
+    const pwInput = document.getElementById("signupPassword");
+    const pwHint = document.getElementById("passwordStrengthHint");
+
+    pwInput.addEventListener("input", () => {
+      const val = pwInput.value;
+      if (!val) {
+        pwHint.textContent = "Must be at least 8 characters and include both letters and numbers.";
+        pwHint.style.color = "var(--text-muted)";
+        return;
+      }
+      const valid = val.length >= 8 && /[A-Za-z]/.test(val) && /\d/.test(val);
+      if (valid) {
+        pwHint.textContent = "Strong password criteria met.";
+        pwHint.style.color = "#6ee7b7";
+      } else {
+        pwHint.textContent = "Add at least 8 characters with both letters and numbers.";
+        pwHint.style.color = "#fcd34d";
+      }
+    });
+
+    const signupForm = document.getElementById("signupForm");
+    const signupAlert = document.getElementById("signupAlert");
+    const signupBtn = document.getElementById("signupSubmitBtn");
+
+    function showError(msg) {
+      signupAlert.textContent = msg;
+      signupAlert.classList.remove("hidden");
+    }
+
+    signupForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      signupAlert.classList.add("hidden");
+
+      const full_name = document.getElementById("signupName").value.trim();
+      const email = document.getElementById("signupEmail").value.trim();
+      const organization = document.getElementById("signupOrg").value.trim();
+      const password = pwInput.value;
+      const confirm = document.getElementById("signupConfirm").value;
+
+      if (full_name.length < 2) {
+        return showError("Full name must be at least 2 characters.");
+      }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        return showError("Please enter a valid email address.");
+      }
+      if (password.length < 8 || !/[A-Za-z]/.test(password) || !/\d/.test(password)) {
+        return showError("Password must be at least 8 characters and include at least one letter and one number.");
+      }
+      if (password !== confirm) {
+        return showError("Passwords do not match.");
+      }
+
+      signupBtn.disabled = true;
+      signupBtn.textContent = "Creating account...";
+
+      try {
+        const data = await TruthLens.apiFetch("/api/auth/signup", {
+          method: "POST",
+          skipAuthRedirect: true,
+          body: JSON.stringify({ full_name, email, organization, password }),
+        });
+        TruthLens.setSession(data.token, data.user);
+        window.location.href = "dashboard.html";
+      } catch (err) {
+        showError(err.message);
+      } finally {
+        signupBtn.disabled = false;
+        signupBtn.textContent = "Create Account";
+      }
+    });
+  </script>
+</body>
+</html>

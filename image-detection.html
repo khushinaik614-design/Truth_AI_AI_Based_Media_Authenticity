@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Image Detection — TruthLens AI</title>
+  <link rel="icon" type="image/svg+xml" href="assets/logo.svg" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div class="app-layout">
+    <aside id="appSidebar" class="sidebar"></aside>
+
+    <main class="main-content">
+      <div class="mobile-topbar">
+        <a href="index.html" class="brand" style="font-size:1rem;">
+          <img src="assets/logo.svg" alt="TruthLens AI" style="width:28px;height:28px;" />
+          <span>TruthLens <span class="brand-accent">AI</span></span>
+        </a>
+        <button id="mobileMenuToggle" type="button" class="btn btn-secondary btn-sm">Menu</button>
+      </div>
+
+      <header class="page-header">
+        <div>
+          <h1 class="page-title">AI Image Detection</h1>
+          <p class="page-subtitle">Upload an image (JPG, JPEG, PNG, WEBP) for neural authenticity analysis</p>
+        </div>
+        <a href="video-detection.html" class="btn btn-secondary">Switch to Video Detection</a>
+      </header>
+
+      <div id="imageErrorAlert" class="alert alert-error hidden"></div>
+
+      <div class="detector-grid">
+        <!-- Upload & Preview Column -->
+        <section class="glass-card upload-panel">
+          <div class="card-title">
+            <span>Upload Image</span>
+            <span class="mono" style="font-size:0.78rem;color:var(--text-secondary);">Max 15 MB</span>
+          </div>
+
+          <input type="file" id="imageFileInput" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" class="hidden" />
+
+          <div id="imageDropzone" class="dropzone" tabindex="0" role="button" aria-label="Upload image via click or drag and drop">
+            <div class="dropzone-icon">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            </div>
+            <h3 style="font-size:1.05rem;margin-bottom:6px;">Drag &amp; Drop Image Here</h3>
+            <p style="color:var(--text-secondary);font-size:0.88rem;margin-bottom:14px;">
+              or click to browse from your device (JPG, JPEG, PNG, WEBP)
+            </p>
+            <span class="btn btn-secondary btn-sm">Select Image File</span>
+          </div>
+
+          <div id="imagePreviewBox" class="media-preview-box hidden">
+            <img id="imagePreviewEl" alt="Uploaded image preview" />
+            <div class="file-meta-bar">
+              <span id="imageFileName" style="font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"></span>
+              <span id="imageFileSize" class="mono"></span>
+            </div>
+          </div>
+
+          <div style="display:flex;gap:12px;margin-top:20px;">
+            <button id="analyzeImageBtn" type="button" class="btn btn-primary" style="flex:1;" disabled>
+              Analyze Image
+            </button>
+            <button id="clearImageBtn" type="button" class="btn btn-secondary" disabled>
+              Clear
+            </button>
+          </div>
+        </section>
+
+        <!-- Results Column -->
+        <section class="glass-card result-panel">
+          <div class="card-title">
+            <span>Forensic Analysis Result</span>
+            <span id="resultModelTag" class="mono" style="font-size:0.75rem;color:#c4b5fd;"></span>
+          </div>
+
+          <!-- Empty State -->
+          <div id="imageResultEmpty" style="padding:46px 12px;text-align:center;color:var(--text-secondary);">
+            <p style="margin-bottom:8px;font-weight:600;color:var(--text-primary);">No Analysis Run Yet</p>
+            <p style="font-size:0.9rem;">
+              Upload an image on the left and click <strong>Analyze Image</strong> to inspect model probabilities,
+              regional crop consistency, EXIF tags, and Error Level Analysis metrics.
+            </p>
+          </div>
+
+          <!-- Loading State -->
+          <div id="imageResultLoading" class="scanner-loader hidden">
+            <div class="cyber-ring"></div>
+            <h3 style="margin-bottom:6px;">Running Neural Inference...</h3>
+            <p style="color:var(--text-secondary);font-size:0.88rem;">
+              Evaluating full image and regional crops with pretrained Vision Transformer
+            </p>
+          </div>
+
+          <!-- Output State -->
+          <div id="imageResultContent" class="hidden">
+            <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:14px;">
+              <div>
+                <div style="font-size:0.78rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.05em;">Detection Verdict</div>
+                <div style="margin-top:4px;">
+                  <span id="resVerdictBadge" class="badge" style="font-size:0.95rem;padding:7px 16px;"></span>
+                </div>
+              </div>
+              <div style="text-align:right;">
+                <div style="font-size:0.78rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.05em;">Confidence Score</div>
+                <div id="resConfidenceVal" class="mono" style="font-size:1.75rem;font-weight:800;">0%</div>
+              </div>
+            </div>
+
+            <p id="resSummaryText" style="color:var(--text-secondary);font-size:0.9rem;margin-bottom:16px;"></p>
+
+            <div class="prob-bar-group">
+              <div class="prob-row">
+                <div class="prob-header">
+                  <span>AI Generated Probability</span>
+                  <span class="mono" id="resAiProbText">0%</span>
+                </div>
+                <div class="progress-track">
+                  <div id="resAiProbBar" class="progress-fill fill-ai" style="width:0%;"></div>
+                </div>
+              </div>
+              <div class="prob-row" style="margin-bottom:0;">
+                <div class="prob-header">
+                  <span>Real / Original Probability</span>
+                  <span class="mono" id="resRealProbText">0%</span>
+                </div>
+                <div class="progress-track">
+                  <div id="resRealProbBar" class="progress-fill fill-real" style="width:0%;"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="detail-kv-grid" id="resMetaGrid"></div>
+
+            <div id="regionalSection" style="margin-top:18px;" class="hidden">
+              <div style="font-size:0.86rem;font-weight:700;margin-bottom:8px;">Regional Quadrant Consistency</div>
+              <div id="regionalGrid" class="detail-kv-grid" style="margin-top:0;"></div>
+            </div>
+
+            <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:20px;">
+              <button id="downloadTxtBtn" type="button" class="btn btn-primary btn-sm">Download Report (TXT)</button>
+              <button id="downloadJsonBtn" type="button" class="btn btn-secondary btn-sm">Download Report (JSON)</button>
+            </div>
+          </div>
+
+          <div class="disclaimer-box">
+            <strong>Disclaimer:</strong> AI detection is probabilistic and cannot guarantee whether an image is real or synthetic. Ambiguous scores are reported as <em>Uncertain</em>.
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script src="js/api.js"></script>
+  <script>
+    const ALLOWED_EXTS = ["jpg", "jpeg", "png", "webp"];
+    const MAX_BYTES = 15 * 1024 * 1024;
+    let selectedFile = null;
+    let currentDetectionId = null;
+
+    const fileInput = document.getElementById("imageFileInput");
+    const dropzone = document.getElementById("imageDropzone");
+    const previewBox = document.getElementById("imagePreviewBox");
+    const previewImg = document.getElementById("imagePreviewEl");
+    const analyzeBtn = document.getElementById("analyzeImageBtn");
+    const clearBtn = document.getElementById("clearImageBtn");
+    const errAlert = document.getElementById("imageErrorAlert");
+
+    function showErr(msg) {
+      errAlert.textContent = msg;
+      errAlert.classList.remove("hidden");
+    }
+
+    function clearErr() {
+      errAlert.classList.add("hidden");
+    }
+
+    function handleSelectedFile(file) {
+      clearErr();
+      if (!file) return;
+      const ext = (file.name.split(".").pop() || "").toLowerCase();
+      if (!ALLOWED_EXTS.includes(ext)) {
+        return showErr("Unsupported image format. Please choose JPG, JPEG, PNG, or WEBP.");
+      }
+      if (file.size > MAX_BYTES) {
+        return showErr("Image exceeds the 15 MB upload limit.");
+      }
+      if (file.size === 0) {
+        return showErr("Selected file is empty.");
+      }
+
+      selectedFile = file;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        previewImg.src = ev.target.result;
+        previewBox.classList.remove("hidden");
+      };
+      reader.readAsDataURL(file);
+
+      document.getElementById("imageFileName").textContent = file.name;
+      document.getElementById("imageFileSize").textContent = TruthLens.formatBytes(file.size);
+      analyzeBtn.disabled = false;
+      clearBtn.disabled = false;
+    }
+
+    dropzone.addEventListener("click", () => fileInput.click());
+    dropzone.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        fileInput.click();
+      }
+    });
+
+    fileInput.addEventListener("change", (e) => handleSelectedFile(e.target.files[0]));
+
+    dropzone.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      dropzone.classList.add("dragover");
+    });
+    dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"));
+    dropzone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dropzone.classList.remove("dragover");
+      if (e.dataTransfer.files.length) {
+        handleSelectedFile(e.dataTransfer.files[0]);
+      }
+    });
+
+    clearBtn.addEventListener("click", () => {
+      selectedFile = null;
+      currentDetectionId = null;
+      fileInput.value = "";
+      previewImg.src = "";
+      previewBox.classList.add("hidden");
+      analyzeBtn.disabled = true;
+      clearBtn.disabled = true;
+      clearErr();
+      document.getElementById("imageResultContent").classList.add("hidden");
+      document.getElementById("imageResultEmpty").classList.remove("hidden");
+    });
+
+    function renderImageResult(detection) {
+      currentDetectionId = detection.id;
+      const d = detection.analysis_details || {};
+      const forensics = d.forensics || {};
+      const exif = d.exif || {};
+
+      document.getElementById("resultModelTag").textContent = detection.model_name;
+      const badge = document.getElementById("resVerdictBadge");
+      badge.className = `badge ${TruthLens.verdictBadgeClass(detection.verdict)}`;
+      badge.textContent = detection.verdict;
+
+      document.getElementById("resConfidenceVal").textContent = `${detection.confidence}%`;
+      document.getElementById("resSummaryText").textContent = d.summary || "";
+
+      document.getElementById("resAiProbText").textContent = `${detection.ai_probability}%`;
+      document.getElementById("resAiProbBar").style.width = `${detection.ai_probability}%`;
+      document.getElementById("resRealProbText").textContent = `${detection.real_probability}%`;
+      document.getElementById("resRealProbBar").style.width = `${detection.real_probability}%`;
+
+      const exifInfo = exif.has_exif
+        ? (exif.software || `${exif.camera_make || ""} ${exif.camera_model || ""}`.trim() || "Present")
+        : "None found";
+
+      document.getElementById("resMetaGrid").innerHTML = `
+        <div class="kv-item"><div class="kv-label">Dimensions</div><div class="kv-val">${TruthLens.escapeHtml(d.dimensions || "—")}</div></div>
+        <div class="kv-item"><div class="kv-label">Format / Time</div><div class="kv-val">${TruthLens.escapeHtml(d.format || "—")} (${d.processing_time_ms || 0} ms)</div></div>
+        <div class="kv-item"><div class="kv-label">ELA Mean Diff</div><div class="kv-val mono">${forensics.ela_mean_diff ?? "N/A"}</div></div>
+        <div class="kv-item"><div class="kv-label">Laplacian Sharpness</div><div class="kv-val mono">${forensics.laplacian_variance ?? "N/A"}</div></div>
+        <div class="kv-item"><div class="kv-label">EXIF Metadata</div><div class="kv-val">${TruthLens.escapeHtml(exifInfo)}</div></div>
+        <div class="kv-item"><div class="kv-label">Regional Spread</div><div class="kv-val mono">${d.regional_spread_percent ?? 0}%</div></div>
+      `;
+
+      const regionalSection = document.getElementById("regionalSection");
+      const regionalGrid = document.getElementById("regionalGrid");
+      const regions = d.regional_analysis || [];
+      if (regions.length > 0) {
+        regionalGrid.innerHTML = regions
+          .map(
+            (r) => `
+          <div class="kv-item">
+            <div class="kv-label">${TruthLens.escapeHtml(r.region)}</div>
+            <div class="kv-val mono" style="font-size:0.84rem;">
+              AI: <span style="color:#fda4af;">${r.ai_probability}%</span> | Real: <span style="color:#6ee7b7;">${r.real_probability}%</span>
+            </div>
+          </div>
+        `
+          )
+          .join("");
+        regionalSection.classList.remove("hidden");
+      } else {
+        regionalSection.classList.add("hidden");
+      }
+
+      document.getElementById("imageResultContent").classList.remove("hidden");
+    }
+
+    analyzeBtn.addEventListener("click", async () => {
+      if (!selectedFile) return;
+      clearErr();
+      analyzeBtn.disabled = true;
+      clearBtn.disabled = true;
+
+      document.getElementById("imageResultEmpty").classList.add("hidden");
+      document.getElementById("imageResultContent").classList.add("hidden");
+      document.getElementById("imageResultLoading").classList.remove("hidden");
+
+      const formData = new FormData();
+      formData.append("file", selectedFile);
+
+      try {
+        const res = await TruthLens.apiFetch("/api/detect/image", {
+          method: "POST",
+          body: formData,
+        });
+        document.getElementById("imageResultLoading").classList.add("hidden");
+        renderImageResult(res.detection);
+        TruthLens.showToast("Image analysis complete.", "success");
+      } catch (err) {
+        document.getElementById("imageResultLoading").classList.add("hidden");
+        document.getElementById("imageResultEmpty").classList.remove("hidden");
+        showErr(err.message);
+      } finally {
+        analyzeBtn.disabled = false;
+        clearBtn.disabled = false;
+      }
+    });
+
+    document.getElementById("downloadTxtBtn").addEventListener("click", () => {
+      if (currentDetectionId) TruthLens.downloadReport(currentDetectionId, "txt");
+    });
+    document.getElementById("downloadJsonBtn").addEventListener("click", () => {
+      if (currentDetectionId) TruthLens.downloadReport(currentDetectionId, "json");
+    });
+
+    (async function initPage() {
+      const user = await TruthLens.requireAuth();
+      if (!user) return;
+      TruthLens.renderSidebar("image", user);
+    })();
+  </script>
+</body>
+</html>

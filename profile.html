@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>User Profile — TruthLens AI</title>
+  <link rel="icon" type="image/svg+xml" href="assets/logo.svg" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div class="app-layout">
+    <aside id="appSidebar" class="sidebar"></aside>
+
+    <main class="main-content">
+      <div class="mobile-topbar">
+        <a href="index.html" class="brand" style="font-size:1rem;">
+          <img src="assets/logo.svg" alt="TruthLens AI" style="width:28px;height:28px;" />
+          <span>TruthLens <span class="brand-accent">AI</span></span>
+        </a>
+        <button id="mobileMenuToggle" type="button" class="btn btn-secondary btn-sm">Menu</button>
+      </div>
+
+      <header class="page-header">
+        <div>
+          <h1 class="page-title">User Profile &amp; Security</h1>
+          <p class="page-subtitle">Manage your analyst account details, password, and active session</p>
+        </div>
+        <button id="profileLogoutBtn" type="button" class="btn btn-danger">Logout</button>
+      </header>
+
+      <!-- Profile Overview Banner -->
+      <section class="glass-card" style="padding:24px;margin-bottom:22px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:18px;">
+        <div style="display:flex;align-items:center;gap:18px;">
+          <div id="profileAvatar" class="avatar-circle" style="width:64px;height:64px;font-size:1.35rem;">TL</div>
+          <div>
+            <h2 id="profileDisplayName" style="font-size:1.3rem;font-weight:800;">Analyst</h2>
+            <p id="profileDisplayEmail" style="color:var(--text-secondary);font-size:0.92rem;"></p>
+            <div style="display:flex;gap:10px;margin-top:6px;flex-wrap:wrap;">
+              <span id="profileRoleBadge" class="badge badge-type">Security Analyst</span>
+              <span id="profileJoinedDate" style="font-size:0.8rem;color:var(--text-muted);align-self:center;"></span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div class="detector-grid">
+        <!-- Edit Profile Form -->
+        <section class="glass-card upload-panel">
+          <div class="card-title">
+            <span>Edit Profile Information</span>
+          </div>
+          <div id="profileFormAlert" class="alert hidden"></div>
+
+          <form id="editProfileForm" novalidate>
+            <div class="form-group">
+              <label class="form-label" for="profFullName">Full Name</label>
+              <input type="text" id="profFullName" class="form-control" required />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="profEmail">Email Address</label>
+              <input type="email" id="profEmail" class="form-control" required />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="profRole">Role / Title</label>
+              <input type="text" id="profRole" class="form-control" placeholder="Security Analyst" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="profOrg">Organization</label>
+              <input type="text" id="profOrg" class="form-control" placeholder="Optional organization name" />
+            </div>
+            <button type="submit" id="saveProfileBtn" class="btn btn-primary" style="width:100%;">
+              Save Profile Changes
+            </button>
+          </form>
+        </section>
+
+        <!-- Change Password Form -->
+        <section class="glass-card result-panel">
+          <div class="card-title">
+            <span>Change Password</span>
+          </div>
+          <div id="passwordFormAlert" class="alert hidden"></div>
+
+          <form id="changePasswordForm" novalidate>
+            <div class="form-group">
+              <label class="form-label" for="currentPassword">Current Password</label>
+              <div class="input-wrapper">
+                <input type="password" id="currentPassword" class="form-control has-toggle" required />
+                <button type="button" class="password-toggle" data-toggle-password="currentPassword" aria-label="Show password">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                </button>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="newPassword">New Password</label>
+              <div class="input-wrapper">
+                <input type="password" id="newPassword" class="form-control has-toggle" placeholder="Min 8 chars, include a number" required />
+                <button type="button" class="password-toggle" data-toggle-password="newPassword" aria-label="Show password">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                </button>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="confirmNewPassword">Confirm New Password</label>
+              <div class="input-wrapper">
+                <input type="password" id="confirmNewPassword" class="form-control has-toggle" required />
+                <button type="button" class="password-toggle" data-toggle-password="confirmNewPassword" aria-label="Show password">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                </button>
+              </div>
+            </div>
+
+            <button type="submit" id="changePwBtn" class="btn btn-secondary" style="width:100%;">
+              Update Password
+            </button>
+          </form>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script src="js/api.js"></script>
+  <script>
+    TruthLens.setupPasswordToggles();
+
+    function populateUserUI(user) {
+      document.getElementById("profileAvatar").textContent = TruthLens.getInitials(user.full_name);
+      document.getElementById("profileDisplayName").textContent = user.full_name;
+      document.getElementById("profileDisplayEmail").textContent = user.email;
+      document.getElementById("profileRoleBadge").textContent = user.role || "Security Analyst";
+      document.getElementById("profileJoinedDate").textContent = `Member since ${TruthLens.formatDate(user.created_at)}`;
+
+      document.getElementById("profFullName").value = user.full_name || "";
+      document.getElementById("profEmail").value = user.email || "";
+      document.getElementById("profRole").value = user.role || "Security Analyst";
+      document.getElementById("profOrg").value = user.organization || "";
+    }
+
+    function showBoxAlert(elId, msg, type) {
+      const box = document.getElementById(elId);
+      box.className = `alert alert-${type}`;
+      box.textContent = msg;
+      box.classList.remove("hidden");
+    }
+
+    document.getElementById("editProfileForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      document.getElementById("profileFormAlert").classList.add("hidden");
+
+      const full_name = document.getElementById("profFullName").value.trim();
+      const email = document.getElementById("profEmail").value.trim();
+      const role = document.getElementById("profRole").value.trim();
+      const organization = document.getElementById("profOrg").value.trim();
+
+      if (full_name.length < 2) {
+        return showBoxAlert("profileFormAlert", "Full name must be at least 2 characters.", "error");
+      }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        return showBoxAlert("profileFormAlert", "Please enter a valid email address.", "error");
+      }
+
+      const btn = document.getElementById("saveProfileBtn");
+      btn.disabled = true;
+      btn.textContent = "Saving...";
+      try {
+        const res = await TruthLens.apiFetch("/api/auth/profile", {
+          method: "PUT",
+          body: JSON.stringify({ full_name, email, role, organization }),
+        });
+        TruthLens.setSession(res.token, res.user);
+        populateUserUI(res.user);
+        TruthLens.renderSidebar("profile", res.user);
+        showBoxAlert("profileFormAlert", res.message, "success");
+      } catch (err) {
+        showBoxAlert("profileFormAlert", err.message, "error");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Save Profile Changes";
+      }
+    });
+
+    document.getElementById("changePasswordForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      document.getElementById("passwordFormAlert").classList.add("hidden");
+
+      const current_password = document.getElementById("currentPassword").value;
+      const new_password = document.getElementById("newPassword").value;
+      const confirm_password = document.getElementById("confirmNewPassword").value;
+
+      if (!current_password) {
+        return showBoxAlert("passwordFormAlert", "Please enter your current password.", "error");
+      }
+      if (new_password.length < 8 || !/[A-Za-z]/.test(new_password) || !/\d/.test(new_password)) {
+        return showBoxAlert("passwordFormAlert", "New password must be at least 8 characters and include a letter and a number.", "error");
+      }
+      if (new_password !== confirm_password) {
+        return showBoxAlert("passwordFormAlert", "New passwords do not match.", "error");
+      }
+
+      const btn = document.getElementById("changePwBtn");
+      btn.disabled = true;
+      btn.textContent = "Updating...";
+      try {
+        const res = await TruthLens.apiFetch("/api/auth/change-password", {
+          method: "PUT",
+          body: JSON.stringify({ current_password, new_password }),
+        });
+        document.getElementById("changePasswordForm").reset();
+        showBoxAlert("passwordFormAlert", res.message, "success");
+      } catch (err) {
+        showBoxAlert("passwordFormAlert", err.message, "error");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Update Password";
+      }
+    });
+
+    document.getElementById("profileLogoutBtn").addEventListener("click", TruthLens.logout);
+
+    (async function initProfile() {
+      const user = await TruthLens.requireAuth();
+      if (!user) return;
+      TruthLens.renderSidebar("profile", user);
+      populateUserUI(user);
+    })();
+  </script>
+</body>
+</html>

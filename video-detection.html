@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Video Detection — TruthLens AI</title>
+  <link rel="icon" type="image/svg+xml" href="assets/logo.svg" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div class="app-layout">
+    <aside id="appSidebar" class="sidebar"></aside>
+
+    <main class="main-content">
+      <div class="mobile-topbar">
+        <a href="index.html" class="brand" style="font-size:1rem;">
+          <img src="assets/logo.svg" alt="TruthLens AI" style="width:28px;height:28px;" />
+          <span>TruthLens <span class="brand-accent">AI</span></span>
+        </a>
+        <button id="mobileMenuToggle" type="button" class="btn btn-secondary btn-sm">Menu</button>
+      </div>
+
+      <header class="page-header">
+        <div>
+          <h1 class="page-title">AI Video Detection</h1>
+          <p class="page-subtitle">Upload MP4, MOV, or WEBM footage for Python OpenCV frame extraction and neural analysis</p>
+        </div>
+        <a href="image-detection.html" class="btn btn-secondary">Switch to Image Detection</a>
+      </header>
+
+      <div id="videoErrorAlert" class="alert alert-error hidden"></div>
+
+      <div class="detector-grid">
+        <!-- Upload & Video Preview Column -->
+        <section class="glass-card upload-panel">
+          <div class="card-title">
+            <span>Upload Video</span>
+            <span class="mono" style="font-size:0.78rem;color:var(--text-secondary);">Max 50 MB</span>
+          </div>
+
+          <input type="file" id="videoFileInput" accept=".mp4,.mov,.webm,video/mp4,video/quicktime,video/webm" class="hidden" />
+
+          <div id="videoDropzone" class="dropzone" tabindex="0" role="button" aria-label="Upload video via click or drag and drop">
+            <div class="dropzone-icon">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
+            </div>
+            <h3 style="font-size:1.05rem;margin-bottom:6px;">Drag &amp; Drop Video Here</h3>
+            <p style="color:var(--text-secondary);font-size:0.88rem;margin-bottom:14px;">
+              or click to select MP4, MOV, or WEBM footage
+            </p>
+            <span class="btn btn-secondary btn-sm">Select Video File</span>
+          </div>
+
+          <div id="videoPreviewBox" class="media-preview-box hidden">
+            <video id="videoPreviewEl" controls preload="metadata"></video>
+            <div class="file-meta-bar">
+              <span id="videoFileName" style="font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"></span>
+              <span id="videoFileSize" class="mono"></span>
+            </div>
+          </div>
+
+          <div style="display:flex;gap:12px;margin-top:20px;">
+            <button id="analyzeVideoBtn" type="button" class="btn btn-primary" style="flex:1;" disabled>
+              Analyze Video
+            </button>
+            <button id="clearVideoBtn" type="button" class="btn btn-secondary" disabled>
+              Clear
+            </button>
+          </div>
+        </section>
+
+        <!-- Overall Summary Column -->
+        <section class="glass-card result-panel">
+          <div class="card-title">
+            <span>Overall Video Authenticity</span>
+            <span id="videoModelTag" class="mono" style="font-size:0.75rem;color:#c4b5fd;"></span>
+          </div>
+
+          <div id="videoResultEmpty" style="padding:46px 12px;text-align:center;color:var(--text-secondary);">
+            <p style="margin-bottom:8px;font-weight:600;color:var(--text-primary);">Ready for Video Scan</p>
+            <p style="font-size:0.9rem;">
+              TruthLens AI extracts up to 10 evenly spaced frames via OpenCV and scores every frame
+              with the pretrained AI detector to produce both frame-level evidence and an overall verdict.
+            </p>
+          </div>
+
+          <div id="videoResultLoading" class="scanner-loader hidden">
+            <div class="cyber-ring"></div>
+            <h3 style="margin-bottom:6px;">Extracting &amp; Analyzing Frames...</h3>
+            <p style="color:var(--text-secondary);font-size:0.88rem;">
+              Sampling video frames in Python and running batched neural inference
+            </p>
+          </div>
+
+          <div id="videoResultContent" class="hidden">
+            <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:14px;">
+              <div>
+                <div style="font-size:0.78rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.05em;">Overall Verdict</div>
+                <div style="margin-top:4px;">
+                  <span id="vidVerdictBadge" class="badge" style="font-size:0.95rem;padding:7px 16px;"></span>
+                </div>
+              </div>
+              <div style="text-align:right;">
+                <div style="font-size:0.78rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.05em;">Confidence Score</div>
+                <div id="vidConfidenceVal" class="mono" style="font-size:1.75rem;font-weight:800;">0%</div>
+              </div>
+            </div>
+
+            <p id="vidSummaryText" style="color:var(--text-secondary);font-size:0.9rem;margin-bottom:16px;"></p>
+
+            <div class="prob-bar-group">
+              <div class="prob-row">
+                <div class="prob-header">
+                  <span>Mean AI Probability Across Frames</span>
+                  <span class="mono" id="vidAiProbText">0%</span>
+                </div>
+                <div class="progress-track">
+                  <div id="vidAiProbBar" class="progress-fill fill-ai" style="width:0%;"></div>
+                </div>
+              </div>
+              <div class="prob-row" style="margin-bottom:0;">
+                <div class="prob-header">
+                  <span>Mean Real Probability Across Frames</span>
+                  <span class="mono" id="vidRealProbText">0%</span>
+                </div>
+                <div class="progress-track">
+                  <div id="vidRealProbBar" class="progress-fill fill-real" style="width:0%;"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="detail-kv-grid" id="vidMetaGrid"></div>
+
+            <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:20px;">
+              <button id="downloadVidTxtBtn" type="button" class="btn btn-primary btn-sm">Download Report (TXT)</button>
+              <button id="downloadVidJsonBtn" type="button" class="btn btn-secondary btn-sm">Download Report (JSON)</button>
+            </div>
+          </div>
+
+          <div class="disclaimer-box">
+            <strong>Disclaimer:</strong> Video authenticity scoring is probabilistic across sampled frames and cannot guarantee authenticity.
+          </div>
+        </section>
+      </div>
+
+      <!-- Frame-by-Frame Analysis Grid -->
+      <section id="framesSection" class="glass-card frames-section hidden">
+        <div class="card-title">
+          <span>Frame-by-Frame Neural Analysis</span>
+          <span id="framesCountLabel" class="mono" style="font-size:0.82rem;color:var(--text-secondary);"></span>
+        </div>
+        <div id="framesGrid" class="frames-grid"></div>
+      </section>
+    </main>
+  </div>
+
+  <script src="js/api.js"></script>
+  <script>
+    const ALLOWED_EXTS = ["mp4", "mov", "webm"];
+    const MAX_BYTES = 50 * 1024 * 1024;
+    let selectedVideo = null;
+    let previewObjectUrl = null;
+    let currentDetectionId = null;
+
+    const fileInput = document.getElementById("videoFileInput");
+    const dropzone = document.getElementById("videoDropzone");
+    const previewBox = document.getElementById("videoPreviewBox");
+    const previewVideo = document.getElementById("videoPreviewEl");
+    const analyzeBtn = document.getElementById("analyzeVideoBtn");
+    const clearBtn = document.getElementById("clearVideoBtn");
+    const errAlert = document.getElementById("videoErrorAlert");
+
+    function showErr(msg) {
+      errAlert.textContent = msg;
+      errAlert.classList.remove("hidden");
+    }
+
+    function clearErr() {
+      errAlert.classList.add("hidden");
+    }
+
+    function handleSelectedVideo(file) {
+      clearErr();
+      if (!file) return;
+      const ext = (file.name.split(".").pop() || "").toLowerCase();
+      if (!ALLOWED_EXTS.includes(ext)) {
+        return showErr("Unsupported video format. Please choose MP4, MOV, or WEBM.");
+      }
+      if (file.size > MAX_BYTES) {
+        return showErr("Video exceeds the 50 MB upload limit.");
+      }
+      if (file.size === 0) {
+        return showErr("Selected video file is empty.");
+      }
+
+      selectedVideo = file;
+      if (previewObjectUrl) URL.revokeObjectURL(previewObjectUrl);
+      previewObjectUrl = URL.createObjectURL(file);
+      previewVideo.src = previewObjectUrl;
+      previewBox.classList.remove("hidden");
+
+      document.getElementById("videoFileName").textContent = file.name;
+      document.getElementById("videoFileSize").textContent = TruthLens.formatBytes(file.size);
+      analyzeBtn.disabled = false;
+      clearBtn.disabled = false;
+    }
+
+    dropzone.addEventListener("click", () => fileInput.click());
+    dropzone.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        fileInput.click();
+      }
+    });
+    fileInput.addEventListener("change", (e) => handleSelectedVideo(e.target.files[0]));
+
+    dropzone.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      dropzone.classList.add("dragover");
+    });
+    dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"));
+    dropzone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dropzone.classList.remove("dragover");
+      if (e.dataTransfer.files.length) {
+        handleSelectedVideo(e.dataTransfer.files[0]);
+      }
+    });
+
+    clearBtn.addEventListener("click", () => {
+      selectedVideo = null;
+      currentDetectionId = null;
+      fileInput.value = "";
+      if (previewObjectUrl) URL.revokeObjectURL(previewObjectUrl);
+      previewObjectUrl = null;
+      previewVideo.removeAttribute("src");
+      previewVideo.load();
+      previewBox.classList.add("hidden");
+      analyzeBtn.disabled = true;
+      clearBtn.disabled = true;
+      clearErr();
+      document.getElementById("videoResultContent").classList.add("hidden");
+      document.getElementById("framesSection").classList.add("hidden");
+      document.getElementById("videoResultEmpty").classList.remove("hidden");
+    });
+
+    function renderVideoResult(detection) {
+      currentDetectionId = detection.id;
+      const d = detection.analysis_details || {};
+
+      document.getElementById("videoModelTag").textContent = detection.model_name;
+      const badge = document.getElementById("vidVerdictBadge");
+      badge.className = `badge ${TruthLens.verdictBadgeClass(detection.verdict)}`;
+      badge.textContent = detection.verdict;
+
+      document.getElementById("vidConfidenceVal").textContent = `${detection.confidence}%`;
+      document.getElementById("vidSummaryText").textContent = d.summary || "";
+
+      document.getElementById("vidAiProbText").textContent = `${detection.ai_probability}%`;
+      document.getElementById("vidAiProbBar").style.width = `${detection.ai_probability}%`;
+      document.getElementById("vidRealProbText").textContent = `${detection.real_probability}%`;
+      document.getElementById("vidRealProbBar").style.width = `${detection.real_probability}%`;
+
+      document.getElementById("vidMetaGrid").innerHTML = `
+        <div class="kv-item"><div class="kv-label">Resolution</div><div class="kv-val">${TruthLens.escapeHtml(d.resolution || "Unknown")}</div></div>
+        <div class="kv-item"><div class="kv-label">Duration / FPS</div><div class="kv-val mono">${d.duration_seconds || 0}s @ ${d.fps || 0} fps</div></div>
+        <div class="kv-item"><div class="kv-label">Frames Analyzed</div><div class="kv-val mono">${d.frames_analyzed || 0} / ${d.total_frames || 0}</div></div>
+        <div class="kv-item"><div class="kv-label">AI vs Real Frames</div><div class="kv-val mono">${d.ai_flagged_frames || 0} AI / ${d.real_flagged_frames || 0} Real</div></div>
+        <div class="kv-item"><div class="kv-label">Frame Score Std</div><div class="kv-val mono">${d.frame_score_std_percent || 0}%</div></div>
+        <div class="kv-item"><div class="kv-label">Processing Time</div><div class="kv-val mono">${d.processing_time_ms || 0} ms</div></div>
+      `;
+
+      document.getElementById("videoResultContent").classList.remove("hidden");
+
+      const frames = d.frames || [];
+      document.getElementById("framesCountLabel").textContent = `${frames.length} Sampled Frames`;
+      document.getElementById("framesGrid").innerHTML = frames
+        .map(
+          (fr) => `
+        <div class="frame-card">
+          ${fr.thumbnail ? `<img src="${fr.thumbnail}" alt="Frame ${fr.frame_index}" class="frame-thumb" />` : ""}
+          <div class="frame-body">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+              <span class="mono" style="font-size:0.78rem;color:var(--text-secondary);">Frame #${fr.frame_index} (${fr.timestamp_formatted})</span>
+            </div>
+            <div style="margin-bottom:10px;">
+              <span class="badge ${TruthLens.verdictBadgeClass(fr.verdict)}">${TruthLens.escapeHtml(fr.verdict)}</span>
+            </div>
+            <div style="font-size:0.8rem;display:flex;justify-content:space-between;margin-bottom:4px;">
+              <span>AI: <strong class="mono" style="color:#fda4af;">${fr.ai_probability}%</strong></span>
+              <span>Real: <strong class="mono" style="color:#6ee7b7;">${fr.real_probability}%</strong></span>
+            </div>
+            <div class="progress-track" style="height:6px;">
+              <div class="progress-fill ${fr.ai_probability >= 50 ? "fill-ai" : "fill-real"}" style="width:${Math.max(fr.ai_probability, fr.real_probability)}%;"></div>
+            </div>
+          </div>
+        </div>
+      `
+        )
+        .join("");
+      document.getElementById("framesSection").classList.remove("hidden");
+    }
+
+    analyzeBtn.addEventListener("click", async () => {
+      if (!selectedVideo) return;
+      clearErr();
+      analyzeBtn.disabled = true;
+      clearBtn.disabled = true;
+
+      document.getElementById("videoResultEmpty").classList.add("hidden");
+      document.getElementById("videoResultContent").classList.add("hidden");
+      document.getElementById("framesSection").classList.add("hidden");
+      document.getElementById("videoResultLoading").classList.remove("hidden");
+
+      const formData = new FormData();
+      formData.append("file", selectedVideo);
+
+      try {
+        const res = await TruthLens.apiFetch("/api/detect/video", {
+          method: "POST",
+          body: formData,
+        });
+        document.getElementById("videoResultLoading").classList.add("hidden");
+        renderVideoResult(res.detection);
+        TruthLens.showToast("Video frame analysis complete.", "success");
+      } catch (err) {
+        document.getElementById("videoResultLoading").classList.add("hidden");
+        document.getElementById("videoResultEmpty").classList.remove("hidden");
+        showErr(err.message);
+      } finally {
+        analyzeBtn.disabled = false;
+        clearBtn.disabled = false;
+      }
+    });
+
+    document.getElementById("downloadVidTxtBtn").addEventListener("click", () => {
+      if (currentDetectionId) TruthLens.downloadReport(currentDetectionId, "txt");
+    });
+    document.getElementById("downloadVidJsonBtn").addEventListener("click", () => {
+      if (currentDetectionId) TruthLens.downloadReport(currentDetectionId, "json");
+    });
+
+    (async function initPage() {
+      const user = await TruthLens.requireAuth();
+      if (!user) return;
+      TruthLens.renderSidebar("video", user);
+    })();
+  </script>
+</body>
+</html>

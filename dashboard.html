@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TruthLens AI — Unified Detection Dashboard</title>
+  <link rel="icon" type="image/svg+xml" href="assets/logo.svg" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div id="dashboardLayout" class="app-layout">
+    <aside id="appSidebar" class="sidebar"></aside>
+
+    <main class="main-content" style="padding-top:20px;padding-bottom:24px;">
+      <div class="mobile-topbar">
+        <a href="index.html" class="brand" style="font-size:1rem;">
+          <img src="assets/logo.svg" alt="TruthLens AI" style="width:28px;height:28px;" />
+          <span>TruthLens <span class="brand-accent">AI</span></span>
+        </a>
+        <button id="mobileMenuToggle" type="button" class="btn btn-secondary btn-sm">Menu</button>
+      </div>
+
+      <!-- Unified Header Bar -->
+      <header class="page-header" style="margin-bottom:16px;">
+        <div>
+          <h1 class="page-title" id="welcomeHeading" style="font-size:1.48rem;">TruthLens AI — Unified Detection Dashboard</h1>
+          <p class="page-subtitle" style="font-size:0.86rem;">
+            All-in-one neural image detection, video frame forensics, statistics, and recent scan history in one frame
+          </p>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+          <button id="toggleFrameModeBtn" type="button" class="btn btn-secondary btn-sm" title="Hide or show sidebar for full-frame screenshots">
+            Full-Frame Screenshot Mode
+          </button>
+          <a href="image-detection.html" class="btn btn-primary btn-sm">Full Image Lab</a>
+          <a href="video-detection.html" class="btn btn-secondary btn-sm">Full Video Lab</a>
+          <a href="profile.html" class="btn btn-secondary btn-sm">Profile</a>
+        </div>
+      </header>
+
+      <div id="dashboardError" class="alert alert-error hidden"></div>
+
+      <!-- Row 1: Compact KPI Statistics -->
+      <section class="unified-stats-grid">
+        <div class="glass-card stat-card">
+          <div class="stat-top">
+            <span class="stat-label">Total Images Analyzed</span>
+            <div class="stat-icon" style="width:32px;height:32px;background:rgba(59,130,246,0.18);color:#60a5fa;">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+            </div>
+          </div>
+          <div class="stat-value" id="statTotalImages">0</div>
+          <div class="stat-foot">JPG, PNG, WEBP</div>
+        </div>
+
+        <div class="glass-card stat-card">
+          <div class="stat-top">
+            <span class="stat-label">Total Videos Analyzed</span>
+            <div class="stat-icon" style="width:32px;height:32px;background:rgba(139,92,246,0.18);color:#c4b5fd;">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
+            </div>
+          </div>
+          <div class="stat-value" id="statTotalVideos">0</div>
+          <div class="stat-foot">MP4, MOV, WEBM</div>
+        </div>
+
+        <div class="glass-card stat-card">
+          <div class="stat-top">
+            <span class="stat-label">AI-Generated Detected</span>
+            <div class="stat-icon" style="width:32px;height:32px;background:rgba(244,63,94,0.18);color:#fda4af;">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            </div>
+          </div>
+          <div class="stat-value" id="statAiDetected" style="color:#fda4af;">0</div>
+          <div class="stat-foot">Flagged synthetic</div>
+        </div>
+
+        <div class="glass-card stat-card">
+          <div class="stat-top">
+            <span class="stat-label">Original Files Detected</span>
+            <div class="stat-icon" style="width:32px;height:32px;background:rgba(16,185,129,0.18);color:#6ee7b7;">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+            </div>
+          </div>
+          <div class="stat-value" id="statRealDetected" style="color:#6ee7b7;">0</div>
+          <div class="stat-foot">Verified natural</div>
+        </div>
+      </section>
+
+      <!-- Row 2: All-in-One 3-Column Frame (Image Detector + Video Detector + Analytics & History) -->
+      <section class="unified-frame-grid">
+        <!-- Column 1: AI Image Detection -->
+        <div class="glass-card unified-panel">
+          <div class="card-title">
+            <span>AI Image Detection</span>
+            <span class="mono" style="font-size:0.72rem;color:#93c5fd;">JPG / PNG / WEBP</span>
+          </div>
+
+          <div id="dashImgError" class="alert alert-error hidden" style="margin-bottom:0;padding:9px 12px;font-size:0.82rem;"></div>
+
+          <input type="file" id="dashImgInput" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" class="hidden" />
+          <div id="dashImgDropzone" class="mini-dropzone" tabindex="0" role="button">
+            <div style="font-weight:700;font-size:0.9rem;margin-bottom:3px;">Drop or Select Image</div>
+            <div style="font-size:0.78rem;color:var(--text-secondary);">Max 15 MB • Vision Transformer + ELA</div>
+          </div>
+
+          <div id="dashImgPreviewBox" class="mini-preview-box hidden">
+            <img id="dashImgPreview" alt="Image preview" />
+            <div class="file-meta-bar" style="padding:7px 10px;font-size:0.76rem;">
+              <span id="dashImgName" style="font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"></span>
+              <span id="dashImgSize" class="mono"></span>
+            </div>
+          </div>
+
+          <div style="display:flex;gap:8px;">
+            <button id="dashAnalyzeImgBtn" type="button" class="btn btn-primary btn-sm" style="flex:1;" disabled>
+              Analyze Image
+            </button>
+            <button id="dashClearImgBtn" type="button" class="btn btn-secondary btn-sm" disabled>
+              Clear
+            </button>
+          </div>
+
+          <div id="dashImgLoading" class="scanner-loader hidden" style="padding:18px 10px;">
+            <div class="cyber-ring" style="width:42px;height:42px;margin-bottom:10px;"></div>
+            <div style="font-size:0.84rem;color:var(--text-secondary);">Running AI image model...</div>
+          </div>
+
+          <div id="dashImgResult" class="mini-result-box hidden">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+              <span id="dashImgVerdict" class="badge"></span>
+              <span id="dashImgConf" class="mono" style="font-weight:800;font-size:1.05rem;">0%</span>
+            </div>
+            <div class="prob-row" style="margin-bottom:6px;">
+              <div class="prob-header" style="font-size:0.76rem;margin-bottom:3px;">
+                <span>AI Prob</span>
+                <span id="dashImgAiPct" class="mono">0%</span>
+              </div>
+              <div class="progress-track" style="height:7px;">
+                <div id="dashImgAiBar" class="progress-fill fill-ai" style="width:0%;"></div>
+              </div>
+            </div>
+            <div class="prob-row" style="margin-bottom:8px;">
+              <div class="prob-header" style="font-size:0.76rem;margin-bottom:3px;">
+                <span>Real Prob</span>
+                <span id="dashImgRealPct" class="mono">0%</span>
+              </div>
+              <div class="progress-track" style="height:7px;">
+                <div id="dashImgRealBar" class="progress-fill fill-real" style="width:0%;"></div>
+              </div>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+              <span id="dashImgMeta" class="mono" style="font-size:0.72rem;color:var(--text-muted);"></span>
+              <button id="dashImgReportBtn" type="button" class="btn btn-secondary btn-sm" style="padding:5px 10px;font-size:0.74rem;">
+                TXT Report
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Column 2: AI Video Detection -->
+        <div class="glass-card unified-panel">
+          <div class="card-title">
+            <span>AI Video Detection</span>
+            <span class="mono" style="font-size:0.72rem;color:#c4b5fd;">MP4 / MOV / WEBM</span>
+          </div>
+
+          <div id="dashVidError" class="alert alert-error hidden" style="margin-bottom:0;padding:9px 12px;font-size:0.82rem;"></div>
+
+          <input type="file" id="dashVidInput" accept=".mp4,.mov,.webm,video/mp4,video/quicktime,video/webm" class="hidden" />
+          <div id="dashVidDropzone" class="mini-dropzone" tabindex="0" role="button">
+            <div style="font-weight:700;font-size:0.9rem;margin-bottom:3px;">Drop or Select Video</div>
+            <div style="font-size:0.78rem;color:var(--text-secondary);">Max 50 MB • OpenCV Frame Sampling</div>
+          </div>
+
+          <div id="dashVidPreviewBox" class="mini-preview-box hidden">
+            <video id="dashVidPreview" controls preload="metadata"></video>
+            <div class="file-meta-bar" style="padding:7px 10px;font-size:0.76rem;">
+              <span id="dashVidName" style="font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"></span>
+              <span id="dashVidSize" class="mono"></span>
+            </div>
+          </div>
+
+          <div style="display:flex;gap:8px;">
+            <button id="dashAnalyzeVidBtn" type="button" class="btn btn-primary btn-sm" style="flex:1;" disabled>
+              Analyze Video
+            </button>
+            <button id="dashClearVidBtn" type="button" class="btn btn-secondary btn-sm" disabled>
+              Clear
+            </button>
+          </div>
+
+          <div id="dashVidLoading" class="scanner-loader hidden" style="padding:18px 10px;">
+            <div class="cyber-ring" style="width:42px;height:42px;margin-bottom:10px;"></div>
+            <div style="font-size:0.84rem;color:var(--text-secondary);">Extracting &amp; scoring video frames...</div>
+          </div>
+
+          <div id="dashVidResult" class="mini-result-box hidden">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+              <span id="dashVidVerdict" class="badge"></span>
+              <span id="dashVidConf" class="mono" style="font-weight:800;font-size:1.05rem;">0%</span>
+            </div>
+            <div class="prob-row" style="margin-bottom:6px;">
+              <div class="prob-header" style="font-size:0.76rem;margin-bottom:3px;">
+                <span>Mean AI Prob</span>
+                <span id="dashVidAiPct" class="mono">0%</span>
+              </div>
+              <div class="progress-track" style="height:7px;">
+                <div id="dashVidAiBar" class="progress-fill fill-ai" style="width:0%;"></div>
+              </div>
+            </div>
+            <div class="prob-row" style="margin-bottom:6px;">
+              <div class="prob-header" style="font-size:0.76rem;margin-bottom:3px;">
+                <span>Mean Real Prob</span>
+                <span id="dashVidRealPct" class="mono">0%</span>
+              </div>
+              <div class="progress-track" style="height:7px;">
+                <div id="dashVidRealBar" class="progress-fill fill-real" style="width:0%;"></div>
+              </div>
+            </div>
+            <div id="dashVidFramesStrip" class="frame-chip-strip"></div>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;">
+              <span id="dashVidMeta" class="mono" style="font-size:0.72rem;color:var(--text-muted);"></span>
+              <button id="dashVidReportBtn" type="button" class="btn btn-secondary btn-sm" style="padding:5px 10px;font-size:0.74rem;">
+                TXT Report
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Column 3: Analytics Chart & Recent Detection History -->
+        <div class="glass-card unified-panel">
+          <div class="card-title">
+            <span>Authenticity Analytics</span>
+            <span class="mono" style="font-size:0.74rem;color:#c4b5fd;" id="avgConfidenceLabel">Avg: 0%</span>
+          </div>
+
+          <div class="donut-wrap" style="gap:14px;justify-content:center;">
+            <svg id="verdictDonutSvg" width="122" height="122" viewBox="0 0 160 160" aria-label="Verdict distribution chart"></svg>
+            <div class="legend-list" id="donutLegend" style="gap:6px;min-width:140px;"></div>
+          </div>
+
+          <div style="border-top:1px solid var(--border-subtle);padding-top:10px;display:flex;justify-content:space-between;align-items:center;">
+            <span style="font-weight:700;font-size:0.94rem;">Recent Detection History</span>
+            <a href="history.html" style="font-size:0.78rem;color:#93c5fd;font-weight:600;">Full History &rarr;</a>
+          </div>
+
+          <div id="recentHistoryList" class="compact-history-list">
+            <div style="text-align:center;color:var(--text-secondary);padding:18px;font-size:0.84rem;">
+              Loading recent detections...
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div class="disclaimer-box" style="margin-top:14px;padding:10px 14px;font-size:0.79rem;">
+        <strong>Probabilistic AI Disclaimer:</strong> TruthLens AI predictions are statistical estimates from <span class="mono">Smogy/SMOGY-Ai-images-detector</span> and cannot guarantee media authenticity. Ambiguous outputs are labeled <em>Uncertain</em>.
+      </div>
+    </main>
+  </div>
+
+  <script src="js/api.js"></script>
+  <script>
+    let dashImageFile = null;
+    let dashImageDetId = null;
+    let dashVideoFile = null;
+    let dashVideoUrl = null;
+    let dashVideoDetId = null;
+
+    // Toggle sidebar for clean single-frame screenshots
+    const layoutEl = document.getElementById("dashboardLayout");
+    const frameBtn = document.getElementById("toggleFrameModeBtn");
+    frameBtn.addEventListener("click", () => {
+      const hidden = layoutEl.classList.toggle("sidebar-hidden");
+      frameBtn.textContent = hidden ? "Show Sidebar" : "Full-Frame Screenshot Mode";
+    });
+
+    function renderDonutChart(stats) {
+      const svg = document.getElementById("verdictDonutSvg");
+      const legend = document.getElementById("donutLegend");
+      const slices = [
+        { label: "AI Generated", value: stats.ai_detected, color: "#f43f5e" },
+        { label: "Real / Original", value: stats.real_detected, color: "#10b981" },
+        { label: "Manipulated", value: stats.manipulated_detected, color: "#f59e0b" },
+        { label: "Uncertain", value: stats.uncertain_detected, color: "#38bdf8" },
+      ];
+      const total = slices.reduce((acc, s) => acc + s.value, 0);
+
+      const radius = 56;
+      const circumference = 2 * Math.PI * radius;
+      let offset = 0;
+
+      let circlesHtml = `<circle cx="80" cy="80" r="${radius}" fill="none" stroke="rgba(148,163,184,0.14)" stroke-width="18"></circle>`;
+      if (total > 0) {
+        slices.forEach((s) => {
+          if (s.value <= 0) return;
+          const segLen = (s.value / total) * circumference;
+          circlesHtml += `<circle cx="80" cy="80" r="${radius}" fill="none" stroke="${s.color}" stroke-width="18"
+            stroke-dasharray="${segLen.toFixed(2)} ${(circumference - segLen).toFixed(2)}"
+            stroke-dashoffset="${(-offset).toFixed(2)}"
+            transform="rotate(-90 80 80)"></circle>`;
+          offset += segLen;
+        });
+      }
+      circlesHtml += `<text x="80" y="76" text-anchor="middle" fill="#f1f5f9" font-size="22" font-weight="800">${total}</text>`;
+      circlesHtml += `<text x="80" y="96" text-anchor="middle" fill="#94a3b8" font-size="11">Scans</text>`;
+      svg.innerHTML = circlesHtml;
+
+      legend.innerHTML = slices
+        .map((s) => {
+          const pct = total > 0 ? Math.round((s.value / total) * 100) : 0;
+          return `
+            <div class="legend-item" style="font-size:0.79rem;">
+              <span><span class="legend-dot" style="background:${s.color};"></span>${s.label}</span>
+              <span class="mono" style="color:var(--text-secondary);">${s.value} (${pct}%)</span>
+            </div>
+          `;
+        })
+        .join("");
+    }
+
+    async function refreshDashboardData() {
+      try {
+        const stats = await TruthLens.apiFetch("/api/dashboard");
+        document.getElementById("statTotalImages").textContent = stats.total_images;
+        document.getElementById("statTotalVideos").textContent = stats.total_videos;
+        document.getElementById("statAiDetected").textContent = stats.ai_detected;
+        document.getElementById("statRealDetected").textContent = stats.real_detected;
+        document.getElementById("avgConfidenceLabel").textContent = `Avg: ${stats.average_confidence}%`;
+
+        renderDonutChart(stats);
+
+        const listEl = document.getElementById("recentHistoryList");
+        if (!stats.recent_detections || stats.recent_detections.length === 0) {
+          listEl.innerHTML = `
+            <div style="text-align:center;color:var(--text-secondary);padding:18px;font-size:0.84rem;">
+              No scans yet. Upload an image or video on the left to test!
+            </div>
+          `;
+          return;
+        }
+
+        listEl.innerHTML = stats.recent_detections
+          .slice(0, 6)
+          .map(
+            (item) => `
+          <div class="compact-history-item">
+            <div style="min-width:0;flex:1;">
+              <div style="font-size:0.83rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="${TruthLens.escapeHtml(item.file_name)}">
+                ${TruthLens.escapeHtml(item.file_name)}
+              </div>
+              <div style="display:flex;gap:6px;align-items:center;margin-top:4px;flex-wrap:wrap;">
+                <span class="badge badge-type" style="font-size:0.68rem;padding:2px 7px;">${item.media_type.toUpperCase()}</span>
+                <span class="badge ${TruthLens.verdictBadgeClass(item.verdict)}" style="font-size:0.68rem;padding:2px 7px;">${TruthLens.escapeHtml(item.verdict)}</span>
+                <span class="mono" style="font-size:0.72rem;color:var(--text-secondary);">${item.confidence}%</span>
+              </div>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm" style="padding:5px 9px;font-size:0.72rem;" onclick="TruthLens.downloadReport(${item.id}, 'txt')">
+              Report
+            </button>
+          </div>
+        `
+          )
+          .join("");
+      } catch (err) {
+        const errBox = document.getElementById("dashboardError");
+        errBox.textContent = err.message;
+        errBox.classList.remove("hidden");
+      }
+    }
+
+    // ---------- Inline AI Image Detection Wiring ----------
+    const imgInput = document.getElementById("dashImgInput");
+    const imgDrop = document.getElementById("dashImgDropzone");
+    const imgAnalyzeBtn = document.getElementById("dashAnalyzeImgBtn");
+    const imgClearBtn = document.getElementById("dashClearImgBtn");
+    const imgErr = document.getElementById("dashImgError");
+
+    function selectDashImage(file) {
+      imgErr.classList.add("hidden");
+      if (!file) return;
+      const ext = (file.name.split(".").pop() || "").toLowerCase();
+      if (!["jpg", "jpeg", "png", "webp"].includes(ext)) {
+        imgErr.textContent = "Unsupported image format (use JPG, JPEG, PNG, or WEBP).";
+        imgErr.classList.remove("hidden");
+        return;
+      }
+      if (file.size > 15 * 1024 * 1024 || file.size === 0) {
+        imgErr.textContent = "Image must be non-empty and under 15 MB.";
+        imgErr.classList.remove("hidden");
+        return;
+      }
+      dashImageFile = file;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        document.getElementById("dashImgPreview").src = ev.target.result;
+        document.getElementById("dashImgPreviewBox").classList.remove("hidden");
+      };
+      reader.readAsDataURL(file);
+      document.getElementById("dashImgName").textContent = file.name;
+      document.getElementById("dashImgSize").textContent = TruthLens.formatBytes(file.size);
+      imgAnalyzeBtn.disabled = false;
+      imgClearBtn.disabled = false;
+    }
+
+    imgDrop.addEventListener("click", () => imgInput.click());
+    imgInput.addEventListener("change", (e) => selectDashImage(e.target.files[0]));
+    imgDrop.addEventListener("dragover", (e) => { e.preventDefault(); imgDrop.classList.add("dragover"); });
+    imgDrop.addEventListener("dragleave", () => imgDrop.classList.remove("dragover"));
+    imgDrop.addEventListener("drop", (e) => {
+      e.preventDefault();
+      imgDrop.classList.remove("dragover");
+      if (e.dataTransfer.files.length) selectDashImage(e.dataTransfer.files[0]);
+    });
+
+    imgClearBtn.addEventListener("click", () => {
+      dashImageFile = null;
+      dashImageDetId = null;
+      imgInput.value = "";
+      document.getElementById("dashImgPreviewBox").classList.add("hidden");
+      document.getElementById("dashImgResult").classList.add("hidden");
+      imgErr.classList.add("hidden");
+      imgAnalyzeBtn.disabled = true;
+      imgClearBtn.disabled = true;
+    });
+
+    imgAnalyzeBtn.addEventListener("click", async () => {
+      if (!dashImageFile) return;
+      imgErr.classList.add("hidden");
+      imgAnalyzeBtn.disabled = true;
+      imgClearBtn.disabled = true;
+      document.getElementById("dashImgResult").classList.add("hidden");
+      document.getElementById("dashImgLoading").classList.remove("hidden");
+
+      const fd = new FormData();
+      fd.append("file", dashImageFile);
+      try {
+        const res = await TruthLens.apiFetch("/api/detect/image", { method: "POST", body: fd });
+        const det = res.detection;
+        dashImageDetId = det.id;
+        const d = det.analysis_details || {};
+
+        const badge = document.getElementById("dashImgVerdict");
+        badge.className = `badge ${TruthLens.verdictBadgeClass(det.verdict)}`;
+        badge.textContent = det.verdict;
+
+        document.getElementById("dashImgConf").textContent = `${det.confidence}%`;
+        document.getElementById("dashImgAiPct").textContent = `${det.ai_probability}%`;
+        document.getElementById("dashImgAiBar").style.width = `${det.ai_probability}%`;
+        document.getElementById("dashImgRealPct").textContent = `${det.real_probability}%`;
+        document.getElementById("dashImgRealBar").style.width = `${det.real_probability}%`;
+        document.getElementById("dashImgMeta").textContent = `${d.dimensions || ""} • ${d.processing_time_ms || 0} ms`;
+
+        document.getElementById("dashImgResult").classList.remove("hidden");
+        TruthLens.showToast("Image detection complete.", "success");
+        await refreshDashboardData();
+      } catch (err) {
+        imgErr.textContent = err.message;
+        imgErr.classList.remove("hidden");
+      } finally {
+        document.getElementById("dashImgLoading").classList.add("hidden");
+        imgAnalyzeBtn.disabled = false;
+        imgClearBtn.disabled = false;
+      }
+    });
+
+    document.getElementById("dashImgReportBtn").addEventListener("click", () => {
+      if (dashImageDetId) TruthLens.downloadReport(dashImageDetId, "txt");
+    });
+
+    // ---------- Inline AI Video Detection Wiring ----------
+    const vidInput = document.getElementById("dashVidInput");
+    const vidDrop = document.getElementById("dashVidDropzone");
+    const vidAnalyzeBtn = document.getElementById("dashAnalyzeVidBtn");
+    const vidClearBtn = document.getElementById("dashClearVidBtn");
+    const vidErr = document.getElementById("dashVidError");
+
+    function selectDashVideo(file) {
+      vidErr.classList.add("hidden");
+      if (!file) return;
+      const ext = (file.name.split(".").pop() || "").toLowerCase();
+      if (!["mp4", "mov", "webm"].includes(ext)) {
+        vidErr.textContent = "Unsupported video format (use MP4, MOV, or WEBM).";
+        vidErr.classList.remove("hidden");
+        return;
+      }
+      if (file.size > 50 * 1024 * 1024 || file.size === 0) {
+        vidErr.textContent = "Video must be non-empty and under 50 MB.";
+        vidErr.classList.remove("hidden");
+        return;
+      }
+      dashVideoFile = file;
+      if (dashVideoUrl) URL.revokeObjectURL(dashVideoUrl);
+      dashVideoUrl = URL.createObjectURL(file);
+      document.getElementById("dashVidPreview").src = dashVideoUrl;
+      document.getElementById("dashVidPreviewBox").classList.remove("hidden");
+      document.getElementById("dashVidName").textContent = file.name;
+      document.getElementById("dashVidSize").textContent = TruthLens.formatBytes(file.size);
+      vidAnalyzeBtn.disabled = false;
+      vidClearBtn.disabled = false;
+    }
+
+    vidDrop.addEventListener("click", () => vidInput.click());
+    vidInput.addEventListener("change", (e) => selectDashVideo(e.target.files[0]));
+    vidDrop.addEventListener("dragover", (e) => { e.preventDefault(); vidDrop.classList.add("dragover"); });
+    vidDrop.addEventListener("dragleave", () => vidDrop.classList.remove("dragover"));
+    vidDrop.addEventListener("drop", (e) => {
+      e.preventDefault();
+      vidDrop.classList.remove("dragover");
+      if (e.dataTransfer.files.length) selectDashVideo(e.dataTransfer.files[0]);
+    });
+
+    vidClearBtn.addEventListener("click", () => {
+      dashVideoFile = null;
+      dashVideoDetId = null;
+      vidInput.value = "";
+      if (dashVideoUrl) URL.revokeObjectURL(dashVideoUrl);
+      dashVideoUrl = null;
+      const vidEl = document.getElementById("dashVidPreview");
+      vidEl.removeAttribute("src");
+      vidEl.load();
+      document.getElementById("dashVidPreviewBox").classList.add("hidden");
+      document.getElementById("dashVidResult").classList.add("hidden");
+      vidErr.classList.add("hidden");
+      vidAnalyzeBtn.disabled = true;
+      vidClearBtn.disabled = true;
+    });
+
+    vidAnalyzeBtn.addEventListener("click", async () => {
+      if (!dashVideoFile) return;
+      vidErr.classList.add("hidden");
+      vidAnalyzeBtn.disabled = true;
+      vidClearBtn.disabled = true;
+      document.getElementById("dashVidResult").classList.add("hidden");
+      document.getElementById("dashVidLoading").classList.remove("hidden");
+
+      const fd = new FormData();
+      fd.append("file", dashVideoFile);
+      try {
+        const res = await TruthLens.apiFetch("/api/detect/video", { method: "POST", body: fd });
+        const det = res.detection;
+        dashVideoDetId = det.id;
+        const d = det.analysis_details || {};
+
+        const badge = document.getElementById("dashVidVerdict");
+        badge.className = `badge ${TruthLens.verdictBadgeClass(det.verdict)}`;
+        badge.textContent = det.verdict;
+
+        document.getElementById("dashVidConf").textContent = `${det.confidence}%`;
+        document.getElementById("dashVidAiPct").textContent = `${det.ai_probability}%`;
+        document.getElementById("dashVidAiBar").style.width = `${det.ai_probability}%`;
+        document.getElementById("dashVidRealPct").textContent = `${det.real_probability}%`;
+        document.getElementById("dashVidRealBar").style.width = `${det.real_probability}%`;
+        document.getElementById("dashVidMeta").textContent = `${d.frames_analyzed || 0} frames • ${d.processing_time_ms || 0} ms`;
+
+        const frames = (d.frames || []).slice(0, 5);
+        document.getElementById("dashVidFramesStrip").innerHTML = frames
+          .map(
+            (fr) => `
+          <div class="frame-chip">
+            ${fr.thumbnail ? `<img src="${fr.thumbnail}" alt="F${fr.frame_index}" />` : ""}
+            <span class="mono" style="color:${fr.ai_probability >= 50 ? "#fda4af" : "#6ee7b7"};">
+              ${fr.timestamp_formatted}
+            </span>
+          </div>
+        `
+          )
+          .join("");
+
+        document.getElementById("dashVidResult").classList.remove("hidden");
+        TruthLens.showToast("Video detection complete.", "success");
+        await refreshDashboardData();
+      } catch (err) {
+        vidErr.textContent = err.message;
+        vidErr.classList.remove("hidden");
+      } finally {
+        document.getElementById("dashVidLoading").classList.add("hidden");
+        vidAnalyzeBtn.disabled = false;
+        vidClearBtn.disabled = false;
+      }
+    });
+
+    document.getElementById("dashVidReportBtn").addEventListener("click", () => {
+      if (dashVideoDetId) TruthLens.downloadReport(dashVideoDetId, "txt");
+    });
+
+    (async function initDashboard() {
+      const user = await TruthLens.requireAuth();
+      if (!user) return;
+      TruthLens.renderSidebar("dashboard", user);
+      document.getElementById("welcomeHeading").textContent = `Welcome, ${user.full_name} — TruthLens AI Dashboard`;
+      await refreshDashboardData();
+    })();
+  </script>
+</body>
+</html>
